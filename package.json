@@ -41,7 +41,6 @@
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "^2.86.0",
     "@types/node": "^20",
     "commander": "^14.0.3",
     "tsup": "^8.5.1",

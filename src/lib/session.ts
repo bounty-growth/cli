@@ -103,8 +103,6 @@ export async function saveSession(session: StoredSession) {
   const config = await getEffectiveConfig();
   await saveConfig({
     apiUrl: config.apiUrl,
-    supabaseUrl: config.supabaseUrl,
-    supabaseAnonKey: config.supabaseAnonKey,
   });
 }
 

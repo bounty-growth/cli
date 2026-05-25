@@ -12,11 +12,6 @@ import {
   sessionNeedsRefresh,
   type StoredSession,
 } from "./session";
-import {
-  createCliSupabaseClient,
-  toStoredSession,
-  type AuthSupabaseClient,
-} from "./supabase";
 
 const DEFAULT_BROWSER_LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -164,13 +159,13 @@ function createCodeChallenge(verifier: string) {
 export type RefreshOptions = {
   config: BountyConfig & { apiUrl: string };
   session?: StoredSession | null;
-  supabase?: AuthSupabaseClient;
+  fetchImpl?: typeof fetch;
 };
 
 export async function refreshStoredSession({
   config,
   session = null,
-  supabase,
+  fetchImpl,
 }: RefreshOptions) {
   const currentSession = session ?? (await loadSession());
 
@@ -184,16 +179,23 @@ export async function refreshStoredSession({
     return currentSession;
   }
 
-  const authClient = supabase ?? createCliSupabaseClient(config);
-  const { data, error } = await authClient.auth.refreshSession({
-    refresh_token: currentSession.refreshToken,
+  const client = new BountyApiClient({
+    baseUrl: config.apiUrl,
+    fetchImpl,
   });
-
-  if (error || !data.session) {
-    throw new Error(error?.message ?? "Unable to refresh Supabase session");
-  }
-
-  const refreshed = toStoredSession(data.session, config.apiUrl);
+  const { session: refreshedSession } = await client.request<CliSessionResponse>(
+    "/api/cli/token/refresh",
+    {
+      method: "POST",
+      body: {
+        refreshToken: currentSession.refreshToken,
+      },
+    }
+  );
+  const refreshed = {
+    ...refreshedSession,
+    apiUrl: config.apiUrl,
+  };
   await saveSession(refreshed);
   return refreshed;
 }
@@ -213,7 +215,7 @@ function assertSessionMatchesConfig(
 
 export async function getAuthenticatedApiClient(fetchImpl?: typeof fetch) {
   const config = await getEffectiveConfig();
-  const session = await refreshStoredSession({ config });
+  const session = await refreshStoredSession({ config, fetchImpl });
 
   return {
     config,
