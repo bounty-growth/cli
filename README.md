@@ -2,7 +2,7 @@
 
 Authenticated Bounty commands for marketers, LLMs, and local agents.
 
-The CLI talks to Bounty API routes using a normal Supabase user session. It does not read Supabase tables, ClickHouse, CSV files, warehouse credentials, or service-role keys directly.
+The CLI talks only to Bounty API routes using a browser-authorized CLI session. It does not read Supabase, ClickHouse, CSV files, warehouse credentials, or service-role keys directly.
 
 Read the full [Bounty CLI documentation](https://docs.bountygrowth.com/cli/overview).
 
@@ -111,9 +111,6 @@ Installed usage should be one-touch. Customers do not need a `.env` file.
 Default production target:
 
 - API: `https://app.bountygrowth.com`
-- Supabase URL and anon key: compiled public defaults in `src/lib/defaults.ts`
-
-The Supabase anon key is safe to ship in the CLI. It is a public browser/client key, not a service-role key. Authorization still depends on the logged-in user session and server-side route checks.
 
 ## Authentication
 
@@ -132,7 +129,7 @@ Flow:
 5. The user explicitly approves CLI access.
 6. The browser receives only a one-time code and state, not raw refresh tokens.
 7. The CLI exchanges `{ code, codeVerifier }` with `/api/cli/token`.
-8. The CLI stores the returned Supabase session locally.
+8. The CLI stores the returned Bounty CLI session locally.
 
 Stored session fields:
 
@@ -142,13 +139,7 @@ Stored session fields:
 - user id
 - API URL
 
-The CLI never stores or logs service-role keys.
-
-Terminal email/password login is still available for development or fallback:
-
-```bash
-bounty-cli login --email user@example.com
-```
+When the access token expires, the CLI refreshes the session through the Bounty API. The CLI never stores or logs service-role keys and does not ship public database client credentials.
 
 Clear local credentials:
 
@@ -192,7 +183,6 @@ Auth:
 
 ```bash
 bounty-cli login
-bounty-cli login --email <email>
 bounty-cli logout
 bounty-cli whoami [--json]
 ```
@@ -249,7 +239,7 @@ yarn bounty --help
 ```
 
 To test against a local Bounty web app, start the app from the main Bounty
-application repo. For example, with production Supabase:
+application repo:
 
 ```bash
 yarn dev:production
@@ -263,7 +253,7 @@ BOUNTY_API_URL=http://localhost:3000 yarn bounty whoami
 BOUNTY_API_URL=http://localhost:3000 yarn bounty campaigns list --json
 ```
 
-Local app with local Supabase:
+Local app:
 
 ```bash
 yarn dev
@@ -342,13 +332,14 @@ Guards:
 ## Security Notes
 
 - CLI requests authenticate with `Authorization: Bearer <access_token>`.
+- Browser login and token refresh are handled through Bounty API routes.
 - API routes fall back to browser cookie auth where existing web behavior needs it.
 - Browser login uses explicit approval plus a one-time authorization code.
-- `cli_auth_codes` stores only code metadata, not Supabase refresh tokens.
+- `cli_auth_codes` stores only code metadata, not refresh tokens.
 - Expired or abandoned CLI auth codes do not leave refresh tokens in Postgres.
 - The CLI rejects non-local plaintext HTTP API URLs.
 - The packaged CLI does not load arbitrary current-directory `.env` files.
-- The CLI never queries Supabase tables or ClickHouse directly.
+- The CLI never imports the Supabase client or queries Supabase tables directly.
 
 ## Future Native Distribution
 

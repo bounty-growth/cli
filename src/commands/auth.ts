@@ -16,7 +16,6 @@ export function registerAuthCommands(program: Command) {
     .description("Log in to Bounty")
     .action(async () => {
       const config = await getEffectiveConfig();
-
       const session = await signInWithBrowser({
         config,
         onAuthorizeUrl: (url) => {

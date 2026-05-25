@@ -4,8 +4,6 @@ import { handleInitCommand } from "./init";
 
 const config = {
   apiUrl: "http://localhost:3000",
-  supabaseUrl: "http://supabase.test",
-  supabaseAnonKey: "anon-key",
 };
 
 const session = {

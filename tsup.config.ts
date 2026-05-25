@@ -47,10 +47,5 @@ export default defineConfig({
   splitting: false,
   outExtension: () => ({ js: ".cjs" }),
   esbuildPlugins: [blockRuntimeAppImports()],
-  noExternal: [
-    "@inquirer/prompts",
-    "@supabase/supabase-js",
-    "commander",
-    "zod",
-  ],
+  noExternal: ["commander", "zod"],
 });

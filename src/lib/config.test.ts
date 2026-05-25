@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { DEFAULT_BOUNTY_API_URL, DEFAULT_SUPABASE_URL } from "./defaults";
+import { DEFAULT_BOUNTY_API_URL } from "./defaults";
 import {
   formatConfig,
   getConfigPath,
@@ -19,10 +19,6 @@ describe("CLI config", () => {
     tempDir = await mkdtemp(path.join(tmpdir(), "bounty-cli-"));
     process.env.BOUNTY_CLI_CONFIG_DIR = tempDir;
     delete process.env.BOUNTY_API_URL;
-    delete process.env.BOUNTY_SUPABASE_URL;
-    delete process.env.BOUNTY_SUPABASE_ANON_KEY;
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   });
 
   afterEach(async () => {
@@ -66,29 +62,18 @@ describe("CLI config", () => {
   it("uses environment values ahead of saved config", async () => {
     await saveConfig({
       apiUrl: "https://saved.test",
-      supabaseUrl: "http://saved-supabase.test",
-      supabaseAnonKey: "saved-anon",
     });
 
     process.env.BOUNTY_API_URL = "https://env.test";
-    process.env.BOUNTY_SUPABASE_URL = "http://env-supabase.test";
-    process.env.BOUNTY_SUPABASE_ANON_KEY = "env-anon";
 
     await expect(getEffectiveConfig()).resolves.toMatchObject({
       apiUrl: "https://env.test",
-      supabaseUrl: "http://env-supabase.test",
-      supabaseAnonKey: "env-anon",
     });
   });
 
-  it("defaults to the production Bounty API and Supabase project", async () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "http://local-supabase.test";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "local-anon";
-
+  it("defaults to the production Bounty API", async () => {
     await expect(getEffectiveConfig()).resolves.toMatchObject({
       apiUrl: DEFAULT_BOUNTY_API_URL,
-      supabaseUrl: DEFAULT_SUPABASE_URL,
-      supabaseAnonKey: expect.any(String),
     });
   });
 
@@ -108,29 +93,35 @@ describe("CLI config", () => {
     });
   });
 
-  it("uses local Next Supabase env when the API URL is local", async () => {
+  it("allows local API URLs without Supabase config", async () => {
     process.env.BOUNTY_API_URL = "http://localhost:3000";
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "http://local-supabase.test";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "local-anon";
 
     await expect(getEffectiveConfig()).resolves.toMatchObject({
       apiUrl: "http://localhost:3000",
-      supabaseUrl: "http://local-supabase.test",
-      supabaseAnonKey: "local-anon",
     });
   });
 
-  it("formats config without printing the Supabase anon key", async () => {
+  it("strips legacy Supabase config values", async () => {
+    const legacyConfig = {
+      apiUrl: "http://localhost:3000",
+      supabaseUrl: "http://supabase.test",
+      supabaseAnonKey: "anon-key",
+    };
+
+    await saveConfig(legacyConfig);
+
+    await expect(loadConfig()).resolves.toEqual({
+      apiUrl: "http://localhost:3000",
+    });
+  });
+
+  it("formats API-only config", async () => {
     expect(
       formatConfig({
         apiUrl: "http://localhost:3000",
-        supabaseUrl: "http://supabase.test",
-        supabaseAnonKey: "anon-key",
       })
     ).toEqual({
       apiUrl: "http://localhost:3000",
-      supabaseUrl: "http://supabase.test",
-      hasSupabaseAnonKey: true,
     });
   });
 });

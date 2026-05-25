@@ -49,9 +49,11 @@ describe("BountyApiClient", () => {
   it("redacts tokens from error output", () => {
     expect(
       redactSensitiveText(
-        "failed with Bearer token_123 and access_token=abc123"
+        "failed with Bearer token_123, access_token=abc123, accessToken=def456, refresh_token=ghi789, refreshToken=jkl012"
       )
-    ).toBe("failed with Bearer [redacted] and access_token=[redacted]");
+    ).toBe(
+      "failed with Bearer [redacted], access_token=[redacted], accessToken=[redacted], refresh_token=[redacted], refreshToken=[redacted]"
+    );
 
     const redacted = redactSensitiveText({
       accessToken: "camel_access_token",

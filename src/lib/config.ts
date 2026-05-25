@@ -11,19 +11,11 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 
-import {
-  DEFAULT_BOUNTY_API_URL,
-  DEFAULT_SUPABASE_ANON_KEY,
-  DEFAULT_SUPABASE_URL,
-} from "./defaults";
+import { DEFAULT_BOUNTY_API_URL } from "./defaults";
 
-const configSchema = z
-  .object({
-    apiUrl: z.string().url().optional(),
-    supabaseUrl: z.string().url().optional(),
-    supabaseAnonKey: z.string().min(1).optional(),
-  })
-  .passthrough();
+const configSchema = z.object({
+  apiUrl: z.string().url().optional(),
+});
 
 export type BountyConfig = z.infer<typeof configSchema>;
 
@@ -114,25 +106,10 @@ export async function getEffectiveConfig() {
   const apiUrl = normalizeApiUrl(
     process.env.BOUNTY_API_URL ?? config.apiUrl ?? DEFAULT_BOUNTY_API_URL
   );
-  const shouldUseNextEnvSupabase = isLocalApiUrl(apiUrl);
 
   return {
     ...config,
     apiUrl,
-    supabaseUrl:
-      process.env.BOUNTY_SUPABASE_URL ??
-      config.supabaseUrl ??
-      (shouldUseNextEnvSupabase
-        ? process.env.NEXT_PUBLIC_SUPABASE_URL
-        : undefined) ??
-      DEFAULT_SUPABASE_URL,
-    supabaseAnonKey:
-      process.env.BOUNTY_SUPABASE_ANON_KEY ??
-      config.supabaseAnonKey ??
-      (shouldUseNextEnvSupabase
-        ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-        : undefined) ??
-      DEFAULT_SUPABASE_ANON_KEY,
   };
 }
 
@@ -158,8 +135,6 @@ export function formatConfig(
 ) {
   return {
     apiUrl: config.apiUrl,
-    supabaseUrl: config.supabaseUrl,
-    hasSupabaseAnonKey: Boolean(config.supabaseAnonKey),
   };
 }
 

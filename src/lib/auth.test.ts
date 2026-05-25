@@ -3,33 +3,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { refreshStoredSession, signInWithBrowser } from "./auth";
 import { loadSession, saveSession, type StoredSession } from "./session";
-import {
-  refreshStoredSession,
-  signInWithBrowser,
-} from "./auth";
 
 let tempDir: string;
 
 const config = {
   apiUrl: "http://localhost:3000",
-  supabaseUrl: "http://supabase.test",
-  supabaseAnonKey: "anon-key",
 };
-
-function buildSupabaseSession({
-  accessToken = "access_token_123",
-  refreshToken = "refresh_token_123",
-  expiresAt = 1_900_000_000,
-  userId = "user_123",
-} = {}) {
-  return {
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    expires_at: expiresAt,
-    user: { id: userId },
-  };
-}
 
 describe("CLI auth", () => {
   beforeEach(async () => {
@@ -42,7 +23,7 @@ describe("CLI auth", () => {
     delete process.env.BOUNTY_CLI_CONFIG_DIR;
   });
 
-  it("stores a browser-authorized Supabase session", async () => {
+  it("stores a browser-authorized Bounty API session", async () => {
     const openBrowser = vi.fn(async (authorizeUrl: string) => {
       const url = new URL(authorizeUrl);
       expect(url.searchParams.get("code_challenge_method")).toBe("S256");
@@ -110,17 +91,17 @@ describe("CLI auth", () => {
       userId: "user_123",
       apiUrl: config.apiUrl,
     };
-    const refreshSessionMock = vi.fn();
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
 
     await saveSession(storedSession);
 
     await expect(
       refreshStoredSession({
         config,
-        supabase: { auth: { refreshSession: refreshSessionMock } } as never,
+        fetchImpl,
       })
     ).resolves.toEqual(storedSession);
-    expect(refreshSessionMock).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("rejects stored sessions for a different API origin before reuse", async () => {
@@ -131,7 +112,7 @@ describe("CLI auth", () => {
       userId: "user_123",
       apiUrl: "http://localhost:3000",
     };
-    const refreshSessionMock = vi.fn();
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
 
     await expect(
       refreshStoredSession({
@@ -140,14 +121,14 @@ describe("CLI auth", () => {
           apiUrl: "https://api.example.com",
         },
         session: storedSession,
-        supabase: { auth: { refreshSession: refreshSessionMock } } as never,
+        fetchImpl,
       })
     ).rejects.toThrow("Stored Bounty CLI session is for");
 
-    expect(refreshSessionMock).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("refreshes expired sessions and persists the replacement", async () => {
+  it("refreshes expired sessions through the Bounty API", async () => {
     await saveSession({
       accessToken: "old_access_token",
       refreshToken: "old_refresh_token",
@@ -155,24 +136,32 @@ describe("CLI auth", () => {
       userId: "user_123",
       apiUrl: config.apiUrl,
     });
-    const refreshSessionMock = vi.fn().mockResolvedValue({
-      data: {
-        session: buildSupabaseSession({
-          accessToken: "new_access_token",
-          refreshToken: "new_refresh_token",
+
+    const fetchImpl = vi.fn(async (url, init) => {
+      expect(String(url)).toBe("http://localhost:3000/api/cli/token/refresh");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        refreshToken: "old_refresh_token",
+      });
+
+      return new Response(
+        JSON.stringify({
+          session: {
+            accessToken: "new_access_token",
+            refreshToken: "new_refresh_token",
+            expiresAt: 1_900_000_000,
+            userId: "user_123",
+          },
         }),
-      },
-      error: null,
-    });
+        { headers: { "content-type": "application/json" } }
+      );
+    }) as typeof fetch;
 
     const session = await refreshStoredSession({
       config,
-      supabase: { auth: { refreshSession: refreshSessionMock } } as never,
+      fetchImpl,
     });
 
-    expect(refreshSessionMock).toHaveBeenCalledWith({
-      refresh_token: "old_refresh_token",
-    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(session.accessToken).toBe("new_access_token");
     await expect(loadSession()).resolves.toMatchObject({
       accessToken: "new_access_token",
