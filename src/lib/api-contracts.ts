@@ -206,3 +206,135 @@ export type CampaignAnalysisToolResponse = {
     }>;
   };
 };
+
+export type CompanyGraphField = {
+  key: string;
+  column: string;
+  name: string;
+  description?: string;
+  type: "string" | "number" | "boolean" | "date" | "timestamp" | "json";
+  role: "identifier" | "dimension" | "measure" | "date";
+  nullable: boolean;
+};
+
+export type CompanyGraphResponse = {
+  servingEnabled: boolean;
+  catalog: {
+    connections: Array<{
+      id: string;
+      key: string;
+      connectorKey?: string;
+      name?: string;
+      active?: boolean;
+      lastSucceededAt?: string | null;
+      definition: {
+        version: 1;
+        mode: "sync" | "direct_query";
+        config: Record<string, unknown>;
+      };
+    }>;
+    entities: Array<{
+      id: string;
+      key: string;
+      name?: string;
+      description?: string | null;
+      grain?: string;
+      status?: "draft" | "active" | "error" | "archived";
+      lastProjectedAt?: string | null;
+      activeProjectionRunId?: string | null;
+      definition: {
+        version: 1;
+        recordIdFieldKey: string;
+        dateFieldKey?: string;
+        fields: CompanyGraphField[];
+      };
+    }>;
+    metrics: CompanyGraphMetric[];
+    links: Array<{
+      id: string;
+      key: string;
+      kind:
+        | "projection_input"
+        | "entity_relationship"
+        | "metric_association"
+        | "metric_dependency";
+      fromKind: "connection" | "entity" | "metric";
+      fromId: string;
+      toKind: "connection" | "entity" | "metric";
+      toId: string;
+      definition: unknown;
+      evidence: {
+        status: "exact" | "directional" | "missing_source" | "invalid";
+        reason: string;
+      };
+    }>;
+    projectionRuns: Array<{
+      id: string;
+      entityId: string;
+      status?: string;
+      rowCount?: number | null;
+      completedAt?: string | null;
+      activatedAt?: string | null;
+    }>;
+  };
+  findings: Array<{
+    severity: "error" | "warning";
+    code: string;
+    objectKey: string;
+    message: string;
+  }>;
+};
+
+export type CompanyGraphMetric = {
+  id: string;
+  key: string;
+  name?: string;
+  description?: string | null;
+  definition: {
+    version: 4;
+    subjectEntityId: string;
+    expression: unknown;
+    defaultBreakdowns: Array<{ entityId: string; fieldKey: string }>;
+    unit?: string;
+    lowerIsBetter?: boolean;
+  };
+};
+
+export type CompanyGraphMetricValuesResponse = {
+  values: Array<{ metricId: string; metricKey: string; total: number }>;
+  scope: "all_time";
+  computedAt: string;
+};
+
+export type CompanyGraphMetricFilter = {
+  entityId: string;
+  fieldKey: string;
+  operator:
+    | "eq"
+    | "neq"
+    | "in"
+    | "not_in"
+    | "gt"
+    | "gte"
+    | "lt"
+    | "lte"
+    | "is_null"
+    | "not_null";
+  value?: unknown;
+};
+
+export type CompanyGraphMetricExecuteResponse = {
+  value: {
+    metricId: string;
+    metricKey: string;
+    total: number;
+    previousTotal?: number;
+    pop?: number;
+    breakdown?: {
+      entityId: string;
+      fieldKey: string;
+      segments: Array<{ segmentValue: string; total: number }>;
+    };
+  };
+  computedAt: string;
+};

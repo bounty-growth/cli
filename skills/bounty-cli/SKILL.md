@@ -1,10 +1,11 @@
 ---
 name: bounty-cli
 description: |
-  Use Bounty's authenticated marketing operations CLI for campaign, ad,
-  creative, action, and agent workflows. Trigger when the user asks an AI agent
-  to inspect Bounty marketing data, review paid performance, find creative
-  fatigue, inspect generated actions, or run a Bounty CLI workflow.
+  Use Bounty's authenticated marketing operations CLI for Company Graph,
+  metric, campaign, ad, creative, action, and agent workflows. Trigger when the
+  user asks an AI agent to inspect Bounty business entities or metrics, review
+  paid performance, find creative fatigue, inspect generated actions, or run a
+  Bounty CLI workflow.
 allowed-tools:
   - Bash(bounty-cli *)
 ---
@@ -43,6 +44,14 @@ bounty-cli login
 - Actions: `bounty-cli actions list`, `bounty-cli actions show <actionId>`
 - Agents: `bounty-cli agents list`, `bounty-cli agents show <agentId>`
 - Campaign findings: `bounty-cli campaign analyze <campaignId>`
+- Company Graph: `bounty-cli company-graph show`, `bounty-cli company-graph entities`
+- Metric V4: `bounty-cli metrics list`, `bounty-cli metrics show <metric>`, `bounty-cli metrics values`, `bounty-cli metrics execute <metric>`
+
+Use `company-graph show --full --json` to discover stable Entity ids, field
+keys, relationships, and registered metric breakdowns. Metric selectors accept
+a UUID, stable key, or exact name. Use repeated
+`--filter <entityId:fieldKey:operator[:JSON-value]>` arguments and only pass a
+`--breakdown <entityId:fieldKey>` returned by the metric definition.
 
 ## Related Skills
 
