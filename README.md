@@ -218,6 +218,22 @@ bounty-cli creatives analytics --start-date <date> --end-date <date> [--json]
 bounty-cli creatives fatigue <adId> --start-date <date> --end-date <date> [--json]
 ```
 
+Company Graph and Metric V4:
+
+```bash
+bounty-cli company-graph show [--full] [--json]
+bounty-cli company-graph entities [--json]
+bounty-cli metrics list [--json]
+bounty-cli metrics show <metric-id-or-key> [--json]
+bounty-cli metrics values [--json]
+bounty-cli metrics execute <metric-id-or-key> [--start-date <date> --end-date <date>] [--comparison] [--filter <entityId:fieldKey:operator[:JSON-value]>] [--breakdown <entityId:fieldKey>] [--json]
+```
+
+`--filter` is repeatable. Discover stable Entity IDs, field keys, registered
+breakdowns, and metric keys with `company-graph show --full --json` or the
+`metrics show` command. The CLI sends these requests only to Bounty's
+authenticated Company Graph API; it does not query source systems directly.
+
 Actions and agents:
 
 ```bash
